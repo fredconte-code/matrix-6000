@@ -142,12 +142,18 @@ function wifi(page) {
   }
   // the Wi-Fi left as Link has it: off again after a search or a join this page turned it on for
   async function on(work) {
-    const wasOff = (await status())?.state === "off";
-    if (wasOff) {
-      await wifiAsk(page, W.frame(W.OP.on));
-      for (let t = 0; t < 40 && ["off", "starting"].includes((await status())?.state); t++) await sleep(250);   // (it refuses a search until it is on)
-    }
-    try { return await work(); } finally {
+    let now = await status();
+    const wasOff = now?.state === "off", starting = () => now?.state === "off" || now?.state === "starting";
+    if (wasOff) await wifiAsk(page, W.frame(W.OP.on));
+    try {
+      for (let t = 0; t < 40 && starting(); t++) {         // (it ignores a search or a join until its radio has started)
+        await sleep(250);
+        now = await status();
+      }
+      if (!now) throw new Error("The FM-1 did not answer");
+      if (starting()) throw new Error("The FM-1's Wi-Fi did not start");
+      return await work();
+    } finally {
       if (wasOff && !page.unit?.link) { await wifiAsk(page, W.frame(W.OP.off)); await status(); }
     }
   }

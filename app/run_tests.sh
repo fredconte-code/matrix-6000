@@ -12,6 +12,7 @@ python3 tests/check_params.py
 python3 tools/gen_presets.py --check
 python3 tests/check_tuning.py
 node tests/wifi.mjs
+node tests/linkwifi.mjs
 node tests/protocol.mjs
 node tests/extras.mjs
 node tests/rom.mjs
